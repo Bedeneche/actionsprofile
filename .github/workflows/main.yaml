@@ -1,34 +1,45 @@
-name: Build WF
+name: Vprofile CICD Workflow
 
 on:
   push:
-    branches:
+    branches: 
       - main
-  # pull_request:
-  #   branches:
-  #     - main
+  
+
+ 
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: "50 14 * * 1-5"   # After noon 2:10 pm, Mondat to Friday
+
+
 permissions:
   contents: read
+
 jobs:
   Build:
     runs-on: ubuntu-latest
     steps:
       - name: Code checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Maven Build
         run: mvn install
 
-      - name: Upload Build Artifact(WAR)
+      - name: Upload Build Artifact (WAR)
         uses: actions/upload-artifact@v4
         with:
-          name: myvprofileapp
-          path: target/*.war 
-      - name: Notify if Build fails
+          name: vprofile-app
+          path: target/*.war
+
+      - name: Notify if Build Fails
         if: failure()
-        run: echo "Build failed. Please check the logs for details."    
+        run: echo "🚨 Build job failed! Please check logs."
+
+
   Testing:
     runs-on: ubuntu-latest
     needs: Build
@@ -39,7 +50,13 @@ jobs:
           fetch-depth: 0
 
       - name: Run tests on main branch
+        if: github.ref == 'refs/heads/main'
         run: mvn test
 
       - name: Checkstyle
+        if: github.ref == 'refs/heads/main'
         run: mvn checkstyle:checkstyle
+
+      - name: Run tests on other branches
+        if: github.ref != 'refs/heads/main'
+        run: echo "Skipping unit tests and code analysis"

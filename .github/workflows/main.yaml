@@ -2,17 +2,11 @@ name: Vprofile CICD Workflow
 
 on:
   push:
-    branches: 
+    branches:
       - main
-  
-
- 
-
   workflow_dispatch:
-
   schedule:
-    - cron: "50 14 * * 1-5"   # After noon 2:10 pm, Mondat to Friday
-
+    - cron: "50 14 * * 1-5" # Weekdays at 14:50 UTC
 
 permissions:
   contents: read
@@ -39,7 +33,6 @@ jobs:
         if: failure()
         run: echo "🚨 Build job failed! Please check logs."
 
-
   Testing:
     runs-on: ubuntu-latest
     needs: Build
@@ -60,3 +53,28 @@ jobs:
       - name: Run tests on other branches
         if: github.ref != 'refs/heads/main'
         run: echo "Skipping unit tests and code analysis"
+
+  Security_Scan:
+    runs-on: ubuntu-latest
+    needs: Build
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Trivy Filesystem Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: json
+          exit-code: 0
+          vuln-type: os,library
+          output: trivy-report.json
+
+      - name: Upload Trivy results as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-scan-results
+          path: trivy-report.json

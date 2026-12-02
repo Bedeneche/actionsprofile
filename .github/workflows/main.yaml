@@ -1,13 +1,14 @@
 name: Build WF
 
 on:
-  #push:
-    #branches:
-     # - main
-  pull_request:
+  push:
     branches:
       - main
-
+  # pull_request:
+  #   branches:
+  #     - main
+permissions:
+  contents: read
 jobs:
   Build:
     runs-on: ubuntu-latest
@@ -20,6 +21,14 @@ jobs:
       - name: Maven Build
         run: mvn install
 
+      - name: Upload Build Artifact(WAR)
+        uses: actions/upload-artifact@v3
+        with:
+          name: myvprofileapp
+          path: target/*.war 
+      - name: Notify if Build fails
+        if: failure()
+        run: echo "Build failed. Please check the logs for details."    
   Testing:
     runs-on: ubuntu-latest
     needs: Build

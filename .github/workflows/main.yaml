@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
-  schedule:
-    - cron: "50 14 * * 1-5" # Weekdays at 14:50 UTC
 
 permissions:
   contents: read

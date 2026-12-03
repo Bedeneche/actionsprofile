@@ -1,11 +1,12 @@
+FROM maven:3.9.9-eclipse-temurin-21-jammy AS build
+WORKDIR /app
+COPY pom.xml ./
+RUN mvn -B dependency:go-offline
+COPY src ./src
+RUN mvn -B -DskipTests package
+
 FROM tomcat:10-jdk21
-LABEL "Project"="Vprofile"
-LABEL "Author"="Imran"
-
 RUN rm -rf /usr/local/tomcat/webapps/*
-COPY target/vprofile-v2.war /usr/local/tomcat/webapps/ROOT.war
-
+COPY --from=build /app/target/vprofile-v2.war /usr/local/tomcat/webapps/ROOT.war
 EXPOSE 8080
 CMD ["catalina.sh", "run"]
-WORKDIR /usr/local/tomcat/
-VOLUME /usr/local/tomcat/webapps

@@ -7,7 +7,8 @@ on:
 
 permissions:
   contents: read
-
+env:
+  ECR_REPOSITORY_NAME: 'vpro-image-app'
 jobs:
   Build:
     runs-on: ubuntu-latest
@@ -66,7 +67,8 @@ jobs:
           scan-type: fs
           scan-ref: .
           format: json
-          exit-code: 0
+          exit-code: 1
+          severity: HIGH,CRITICAL
           vuln-type: os,library
           output: trivy-report.json
 
@@ -75,3 +77,36 @@ jobs:
         with:
           name: trivy-scan-results
           path: trivy-report.json
+
+  BUILD_AND_PUBLISH:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    needs: [ Build, Testing, Security_Scan ]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Tag, and Push Docker Image to ECR
+        id: build-image
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_REPOSITORY_NAME: ${{ env.ECR_REPOSITORY_NAME }}
+          IMAGE_TAG: ${{ github.sha }} 
+        run: |
+          docker build -f Docker-files/app/Dockerfile -t $ECR_REGISTRY/$ECR_REPOSITORY_NAME:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY_NAME:$IMAGE_TAG

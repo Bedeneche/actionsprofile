@@ -15,5 +15,6 @@
 	to configure as beans -->
 	<context:component-scan base-package="com.visualpathit.account.*" />
 
-	<context:property-placeholder location="classpath:application.properties" />
+	<!-- Allow ECS JVM system properties to override local Compose defaults. -->
+	<context:property-placeholder location="classpath:application.properties" system-properties-mode="OVERRIDE" />
 </beans>

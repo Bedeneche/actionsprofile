@@ -73,6 +73,7 @@ jobs:
           output: trivy-report.json
 
       - name: Upload Trivy results as artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-scan-results
